@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:5290
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwOTRhOTJlZC0wNjQyLTRiMDMtODc4ZS04N2E0YWU0YTdiYTUiLCJlbWFpbCI6ImFkbWluQHNob3BuZXN0LmNvbSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWUiOiJBZG1pbiIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6IkFkbWluIiwiZXhwIjoxNzk2MTA5MDQwLCJpc3MiOiJTaG9wTmVzdC5BcGkiLCJhdWQiOiJTaG9wTmVzdC5DbGllbnQifQ.F_aRFrNoDxeUc4xH_AFbW3k6YCYUm3zwxLTvQxwtF5k
+
+### Get all products
+GET {{baseUrl}}/api/products
+
+### Get product by id
+GET {{baseUrl}}/api/products/1
+
+### Create product 
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "name": "iPhone 15",
+  "description": "Apple smartphone",
+  "price": 79999.00,
+  "stock": 10,
+  "imageUrl": null,
+  "categoryId": 1
+}
+
+
+### Update product
+PUT {{baseUrl}}/api/products/1
+Content-Type: application/json
+
+{
+  "name": "iPhone 15 Pro",
+  "description": "Updated description",
+  "price": 99999.00,
+  "stock": 8,
+  "imageUrl": null,
+  "categoryId": 1
+}
+
+### Delete product
+DELETE {{baseUrl}}/api/products/2
+

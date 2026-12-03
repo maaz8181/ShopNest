@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:5290
+
+### Get all categories
+GET {{baseUrl}}/api/categories
+
+### Get category by id
+GET {{baseUrl}}/api/categories/1
+
+### Create category
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+
+{
+ "name": "Sports",
+    "description": "Sports equipment, fitness accessories and outdoor gear"
+}
+
+### Update category
+PUT {{baseUrl}}/api/categories/1
+Content-Type: application/json
+
+{
+  "name": "Electronics & Gadgets",
+  "description": "Updated description"
+}
+
+### Delete category
+DELETE {{baseUrl}}/api/categories/2

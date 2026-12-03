@@ -1,0 +1,197 @@
+@page "/products/edit/{Id:int}"
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@attribute [Authorize(Roles = "Admin")]
+@inject HttpClient Http
+@inject NavigationManager Nav
+@using System.Net.Http.Headers
+@inject IToastService Toast
+
+<SectionContent SectionName="page-title">Edit Product</SectionContent>
+
+<div class="mx-auto" style="max-width: 700px;">
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="page-title h4 mb-4">Edit Product</h1>
+
+            @if (notFound)
+            {
+                <p class="text-danger">Product not found.</p>
+                <a href="products" class="btn btn-secondary">Back to Products</a>
+            }
+            else if (product is null)
+            {
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="text-muted mt-2">Loading...</p>
+                </div>
+            }
+            else
+            {
+                <EditForm Model="product" OnValidSubmit="UpdateProduct">
+                    <DataAnnotationsValidator />
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Name</label>
+                            <InputText class="form-control" @bind-Value="product.Name" />
+                            <ValidationMessage For="() => product.Name" />
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category</label>
+                            <InputSelect class="form-select" @bind-Value="product.CategoryId">
+                                <option value="0">-- Select category --</option>
+                                @foreach (var c in categories)
+                                {
+                                    <option value="@c.Id">@c.Name</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => product.CategoryId" />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Price</label>
+                            <InputNumber class="form-control" @bind-Value="product.Price" />
+                            <ValidationMessage For="() => product.Price" />
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Stock</label>
+                            <InputNumber class="form-control" @bind-Value="product.Stock" />
+                            <ValidationMessage For="() => product.Stock" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <InputTextArea class="form-control" rows="3" @bind-Value="product.Description" />
+                        <ValidationMessage For="() => product.Description" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Image</label>
+
+                        @if (!string.IsNullOrEmpty(product.ImageUrl))
+                        {
+                            <div class="mb-2">
+                                <img src="@("http://localhost:5290" + product.ImageUrl)" alt="@product.Name"
+                                     class="rounded border" style="height: 120px;" />
+                            </div>
+                        }
+
+                        <InputFile class="form-control" accept=".jpg,.jpeg,.png,.webp" OnChange="OnFileSelected" />
+                        <div class="form-text">Choose a file only if you want to replace the image. jpg, png or webp, max 2
+                            MB</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" disabled="@saving">Update</button>
+                        <a href="products" class="btn btn-outline-secondary">Cancel</a>
+                    </EditForm>
+                }
+            </div>
+        </div>
+    </div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+    private ProductDto? product;
+    private List<CategoryDto> categories = new();
+    private bool notFound;
+    private bool saving;
+    private IBrowserFile? imageFile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Http.GetFromJsonAsync<List<CategoryDto>>("api/categories") ?? new();
+
+        var response = await Http.GetAsync($"api/products/{Id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            notFound = true;
+            return;
+        }
+
+        product = await response.Content.ReadFromJsonAsync<ProductDto>();
+    }
+
+    private async Task UpdateProduct()
+    {
+        saving = true;
+
+        var response = await Http.PutAsJsonAsync($"api/products/{Id}", product);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await Auth.Logout();
+            AuthState.NotifyUserLogout();
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            if (imageFile is not null)
+            {
+                var uploadError = await UploadImage(Id);
+
+                if (uploadError is not null)
+                {
+                    // stay on this page so the user can retry
+                    Toast.ShowError($"Details saved, but: {uploadError}");
+                    saving = false;
+                    return;
+                }
+            }
+
+            Toast.ShowSuccess($"'{product!.Name}' updated.");
+            Nav.NavigateTo("/products");
+        }
+        else
+        {
+            Toast.ShowError("Could not update the product.");
+        }
+
+        saving = false;
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        imageFile = e.File;
+        if (imageFile.Size > 2 * 1024 * 1024)
+        {
+            Toast.ShowError("Image must be under 2 MB");
+            imageFile = null;
+        }
+    }
+
+    private async Task<string?> UploadImage(int productId)
+    {
+        try
+        {
+            using var content = new MultipartFormDataContent();
+
+            var fileContent = new StreamContent(imageFile!.OpenReadStream(2 * 1024 * 1024));
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(imageFile.ContentType);
+
+            // "file" must match the IFormFile parameter name in the API
+            content.Add(fileContent, "file", imageFile.Name);
+
+            var response = await Http.PostAsync($"api/products/{productId}/image", content);
+
+            if (response.IsSuccessStatusCode)
+                return null;
+
+            var apiError = await response.Content.ReadAsStringAsync();
+            return string.IsNullOrWhiteSpace(apiError) ? "Image upload failed." : apiError.Trim('"');
+        }
+        catch (HttpRequestException)
+        {
+            return "Could not reach the server. Image upload failed.";
+        }
+    }
+}

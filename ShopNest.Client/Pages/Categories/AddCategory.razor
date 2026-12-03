@@ -1,0 +1,68 @@
+@page "/categories/add"
+@attribute [Authorize(Roles = "Admin")]
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject IToastService Toast
+
+<SectionContent SectionName="page-title">Add Category</SectionContent>
+
+<div class="mx-auto" style="max-width: 600px;">
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="page-title h4 mb-4">Add Category</h1>
+
+            <EditForm Model="category" OnValidSubmit="SaveCategory">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label">Name</label>
+                    <InputText class="form-control" @bind-Value="category.Name" />
+                    <ValidationMessage For="() => category.Name" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <InputTextArea class="form-control" rows="3" @bind-Value="category.Description" />
+                    <ValidationMessage For="() => category.Description" />
+                </div>
+
+                <button type="submit" class="btn btn-primary" disabled="@saving">Save</button>
+                <a href="categories" class="btn btn-outline-secondary">Cancel</a>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool saving;
+    private CategoryDto category = new();
+
+    private async Task SaveCategory()
+    {
+        saving = true;
+
+        var response = await Http.PostAsJsonAsync("api/categories", category);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await Auth.Logout();
+            AuthState.NotifyUserLogout();
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            Toast.ShowSuccess($"'{category.Name}' added.");
+            Nav.NavigateTo("/categories");
+        }
+        else
+        {
+            Toast.ShowError("Failed to add category. Please try again.");
+        }
+
+        saving = false;
+    }
+}

@@ -1,0 +1,54 @@
+@baseUrl = http://localhost:5290
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwOTRhOTJlZC0wNjQyLTRiMDMtODc4ZS04N2E0YWU0YTdiYTUiLCJlbWFpbCI6ImFkbWluQHNob3BuZXN0LmNvbSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWUiOiJBZG1pbiIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6IkFkbWluIiwiZXhwIjoxNzk2MDI1MzA2LCJpc3MiOiJTaG9wTmVzdC5BcGkiLCJhdWQiOiJTaG9wTmVzdC5DbGllbnQifQ.NCBC4xdypldGvzhPyr6S7vqIpXCRKEbLtysh2e6jVCg
+@customerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMTY0Njk4MC03YzZiLTRjMDItYjE0OS1hYzllMDYxODRjYTkiLCJlbWFpbCI6ImN1c3RvbWVyQHRlc3QuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6IlRlc3QgQ3VzdG9tZXIiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJDdXN0b21lciIsImV4cCI6MTc5NjEyMzM3MiwiaXNzIjoiU2hvcE5lc3QuQXBpIiwiYXVkIjoiU2hvcE5lc3QuQ2xpZW50In0.m3qGxyevni0f-2Q5gLdLfFOkxtBsg0EjW-WJxyxMMCU
+
+### Register a customer
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test Customer",
+  "email": "customer@test.com",
+  "password": "Customer@123"
+}
+
+### Login as Admin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@shopnest.com",
+  "password": "Admin@123"
+}
+
+### Login as Customer
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer@test.com",
+  "password": "Customer@123"
+}
+
+### GET still public (no token, should be 200)
+GET {{baseUrl}}/api/categories
+
+### POST as Customer (should be 403)
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+Authorization: Bearer {{customerToken}}
+
+{
+  "name": "Test",
+  "description": "Customer token"
+}
+
+### POST as Admin (should be 201)
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Books",
+  "description": "Admin created"
+}

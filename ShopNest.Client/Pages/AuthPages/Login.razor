@@ -1,0 +1,79 @@
+@page "/login"
+@layout AuthLayout
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@inject NavigationManager Nav
+@inject IToastService Toast
+
+<SectionContent SectionName="page-title">Login</SectionContent>
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3 page-title">Login</h1>
+
+                <EditForm Model="@model" OnValidSubmit="HandleLogin">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <InputText class="form-control" type="email" @bind-Value="model.Email" />
+                        <ValidationMessage For="@(() => model.Email)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <InputText class="form-control" type="password" @bind-Value="model.Password" />
+                        <ValidationMessage For="@(() => model.Password)" class="text-danger" />
+                    </div>
+
+                    <button class="btn btn-primary w-100" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        Login
+                    </button>
+                </EditForm>
+
+                <div class="mt-3 text-center">
+                    New here? <a href="/register">Create an account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginDto model = new();
+    private bool isLoading;
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+
+        try
+        {
+            var result = await Auth.Login(model);
+
+            if (result == null)
+            {
+                AuthState.NotifyUserLogin();
+                Toast.ShowSuccess("Logged in successfully.");
+                Nav.NavigateTo("/");
+            }
+            else
+            {
+                Toast.ShowError(result);
+            }
+        }
+        catch (HttpRequestException)
+        {
+            Toast.ShowError("Could not reach the server. Make sure the API is running.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

@@ -1,0 +1,89 @@
+@page "/register"
+@using System.Threading.Tasks
+@layout AuthLayout
+@inject IToastService Toast
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<SectionContent SectionName="page-title">Register</SectionContent>
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3 page-title">Create account</h1>
+
+                <EditForm Model="@model" OnValidSubmit="HandleRegister">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label">Full name</label>
+                        <InputText class="form-control" @bind-Value="model.FullName" />
+                        <ValidationMessage For="@(() => model.FullName)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <InputText class="form-control" type="email" @bind-Value="model.Email" />
+                        <ValidationMessage For="@(() => model.Email)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <InputText class="form-control" type="password" @bind-Value="model.Password" />
+                        <ValidationMessage For="@(() => model.Password)" class="text-danger" />
+                        <div class="form-text">
+                            At least 6 characters, with an uppercase letter, a lowercase letter, a digit and a special
+                            character.
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary w-100" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        Register
+                    </button>
+                </EditForm>
+
+                <div class="mt-3 text-center">
+                    Already have an account? <a href="/login">Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+
+    private RegisterDto model = new();
+    private bool isLoading;
+    private async Task HandleRegister()
+    {
+        isLoading = true;
+
+        try
+        {
+            var result = await Auth.Register(model);
+
+            if (result == null)
+            {
+                Toast.ShowSuccess("Account created. Please log in.");
+                Nav.NavigateTo("/login");
+            }
+            else
+            {
+                Toast.ShowError(result);
+            }
+        }
+        catch (HttpRequestException)
+        {
+            Toast.ShowError("Could not reach the server. Make sure the API is running.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

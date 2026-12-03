@@ -1,0 +1,163 @@
+@page "/products/add"
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@attribute [Authorize(Roles = "Admin")]
+@inject HttpClient Http
+@inject NavigationManager Nav
+@using System.Net.Http.Headers
+@inject IToastService Toast
+
+<SectionContent SectionName="page-title">Add Product</SectionContent>
+
+<div class="mx-auto" style="max-width: 700px;">
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="page-title h4 mb-4">Add Product</h1>
+
+            <EditForm Model="product" OnValidSubmit="SaveProduct">
+                <DataAnnotationsValidator />
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Name</label>
+                        <InputText class="form-control" @bind-Value="product.Name" />
+                        <ValidationMessage For="() => product.Name" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Category</label>
+                        <InputSelect class="form-select" @bind-Value="product.CategoryId">
+                            <option value="0">-- Select category --</option>
+                            @foreach (var c in categories)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => product.CategoryId" />
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Price</label>
+                        <InputNumber class="form-control" @bind-Value="product.Price" />
+                        <ValidationMessage For="() => product.Price" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Stock</label>
+                        <InputNumber class="form-control" @bind-Value="product.Stock" />
+                        <ValidationMessage For="() => product.Stock" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <InputTextArea class="form-control" rows="3" @bind-Value="product.Description" />
+                    <ValidationMessage For="() => product.Description" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Image (optional)</label>
+                    <InputFile class="form-control" accept=".jpg,.jpeg,.png,.webp" OnChange="OnFileSelected" />
+                    <div class="form-text">jpg, png or webp, max 2 MB</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" disabled="@saving">Save</button>
+                <a href="products" class="btn btn-outline-secondary">Cancel</a>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ProductDto product = new();
+    private List<CategoryDto> categories = new();
+    private bool saving;
+    private IBrowserFile? imageFile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Http.GetFromJsonAsync<List<CategoryDto>>("api/categories") ?? new();
+    }
+
+    private async Task SaveProduct()
+    {
+        saving = true;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/products", product);
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                await Auth.Logout();
+                AuthState.NotifyUserLogout();
+                Nav.NavigateTo("/login");
+                return;
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                var created = await response.Content.ReadFromJsonAsync<ProductDto>();
+
+                if (imageFile is not null && created is not null)
+                {
+                    var uploadError = await UploadImage(created.Id);
+
+                    if (uploadError is not null)
+                    {
+                        // product is saved, so go to Edit where the image can be retried
+                        Toast.ShowError($"Product saved, but: {uploadError}");
+                        Nav.NavigateTo($"/products/edit/{created.Id}");
+                        return;
+                    }
+                }
+
+                Toast.ShowSuccess($"'{product.Name}' added.");
+                Nav.NavigateTo("/products");
+            }
+            else
+            {
+                Toast.ShowError("Could not add the product. Please try again later.");
+            }
+        }
+        catch (HttpRequestException)
+        {
+            Toast.ShowError("Could not reach the server. Make sure the API is running.");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        imageFile = e.File;
+
+        if (imageFile.Size > 2 * 1024 * 1024)
+        {
+            Toast.ShowError("Image must be under 2 MB");
+            imageFile = null;
+        }
+    }
+
+    private async Task<string?> UploadImage(int productId)
+    {
+        using var content = new MultipartFormDataContent();
+        var fileContent = new StreamContent(imageFile!.OpenReadStream(2 * 1024 * 1024));
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue(imageFile.ContentType);
+
+        // "file" must match the IFormFile parameter name in the API
+        content.Add(fileContent, "file", imageFile.Name);
+
+        var response = await Http.PostAsync($"api/products/{productId}/image", content);
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        var apiError = await response.Content.ReadAsStringAsync();
+        return string.IsNullOrWhiteSpace(apiError) ? "Image upload failed." : apiError.Trim('"');
+    }
+}

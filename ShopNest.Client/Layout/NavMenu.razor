@@ -1,0 +1,89 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@inject NavigationManager Nav
+@implements IDisposable
+@inject CartState CartInfo
+
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm py-2" style="background-color: #0d5339;">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-white" href="">
+            <i class="bi bi-bag-heart-fill me-1"></i> ShopNest
+        </a>
+
+        <button class="navbar-toggler" type="button">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="navbar-collapse">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <NavLink class="nav-link px-3 font-weight-bold" href="" Match="NavLinkMatch.All">
+                        <i class="bi bi-house-door me-1"></i> Home
+                    </NavLink>
+                </li>
+                <AuthorizeView Roles="Admin">
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 font-weight-bold" href="products">
+                            <i class="bi bi-box-seam me-1"></i> Products
+                        </NavLink>
+                    </li>
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 font-weight-bold" href="categories">
+                            <i class="bi bi-tags me-1"></i> Categories
+                        </NavLink>
+                    </li>
+                </AuthorizeView>
+            </ul>
+
+            <div class="d-flex align-items-center gap-2">
+                <AuthorizeView>
+                    <Authorized>
+                        <a href="cart" class="btn btn-light btn-sm rounded-pill px-3 me-2">
+                            <i class="bi bi-cart3 me-1"></i> My Cart
+                            @if (CartInfo.Count > 0)
+                            {
+                                <span class="badge rounded-pill text-bg-danger ms-1">@CartInfo.Count</span>
+                            }
+                        </a>
+                        <span class="me-2 text-white small">Hi, @context.User.Identity?.Name</span>
+                        <button class="btn btn-outline-light btn-sm rounded-pill px-3" @onclick="Logout">Logout</button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="login" class="btn btn-outline-light btn-sm rounded-pill px-3">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                        </a>
+                        <a href="register" class="btn btn-light btn-sm rounded-pill px-3">Register</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </div>
+</nav>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        CartInfo.OnChange += UpdateNavbar;
+
+        await CartInfo.Refresh();
+    }
+
+    private void UpdateNavbar()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        CartInfo.OnChange -= UpdateNavbar;
+    }
+
+    private async Task Logout()
+    {
+        await Auth.Logout();
+        AuthState.NotifyUserLogout();
+        CartInfo.Clear();
+        Nav.NavigateTo("/login");
+    }
+}

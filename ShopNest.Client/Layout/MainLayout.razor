@@ -1,0 +1,17 @@
+﻿@inherits LayoutComponentBase
+
+<PageTitle>
+    <SectionOutlet SectionName="page-title" /> - ShopNest
+</PageTitle>
+
+<NavMenu />
+
+<main class="container py-4">
+    @Body
+</main>
+
+<footer class="border-top py-3 mt-5">
+    <div class="container text-center text-muted small">
+        &copy; @DateTime.Now.Year ShopNest.
+    </div>
+</footer>

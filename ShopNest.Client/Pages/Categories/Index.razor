@@ -1,0 +1,138 @@
+@page "/categories"
+@attribute [Authorize(Roles = "Admin")]
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject IToastService Toast
+@inject SweetAlertService Swal
+
+<SectionContent SectionName="page-title">Categories</SectionContent>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="page-title h3 mb-0">Categories</h1>
+
+    <a href="categories/add" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Add Category
+    </a>
+</div>
+
+@if (categories is null)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="text-muted mt-2">Loading categories...</p>
+    </div>
+}
+else if (categories.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            No categories found.
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @{
+                        var serial = 1;
+                    }
+                    @foreach (var category in categories)
+                    {
+                        <tr>
+                            <td>@(serial++)</td>
+                            <td class="fw-semibold">@category.Name</td>
+                            <td class="text-muted">@category.Description</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => EditCategory(category.Id)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCategory(category)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private List<CategoryDto>? categories;
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCategories();
+    }
+
+    private async Task LoadCategories()
+    {
+        categories = await Http.GetFromJsonAsync<List<CategoryDto>>("api/categories");
+    }
+
+    private void EditCategory(int id)
+    {
+        Nav.NavigateTo($"/categories/edit/{id}");
+    }
+
+    private async Task DeleteCategory(CategoryDto category)
+    {
+        var result = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "Delete Category",
+            Text = $"Are you sure you want to delete this '{category.Name}' category?",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Yes, delete it",
+            ConfirmButtonColor = "#dc3545",
+            CancelButtonColor = "#6c757d"
+        });
+
+        if (!result.IsConfirmed)
+            return;
+            
+        try
+        {
+            var response = await Http.DeleteAsync($"api/categories/{category.Id}");
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                await Auth.Logout();
+                AuthState.NotifyUserLogout();
+                Nav.NavigateTo("/login");
+                return;
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadCategories();
+                Toast.ShowSuccess($"'{category.Name}' deleted.");
+            }
+            else
+            {
+                var apiError = await response.Content.ReadAsStringAsync();
+                Toast.ShowError(string.IsNullOrWhiteSpace(apiError)
+                    ? "Could not delete the category." : apiError.Trim('"'));
+            }
+        }
+        catch (HttpRequestException)
+        {
+            Toast.ShowError("Could not reach the server. Make sure the API is running.");
+        }
+    }
+}

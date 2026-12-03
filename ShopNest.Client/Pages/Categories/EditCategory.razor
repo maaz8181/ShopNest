@@ -1,0 +1,100 @@
+@page "/categories/edit/{Id:int}"
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@attribute [Authorize(Roles = "Admin")]
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject IToastService Toast
+
+
+<SectionContent SectionName="page-title">Edit Category</SectionContent>
+
+<div class="mx-auto" style="max-width: 600px;">
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="page-title h4 mb-4">Edit Category</h1>
+
+            @if (notFound)
+            {
+                <p class="text-danger">Category not found.</p>
+                <a href="categories" class="btn btn-secondary">Back to Categories</a>
+            }
+            else if (category is null)
+            {
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="text-muted mt-2">Loading...</p>
+                </div>
+            }
+            else
+            {
+                <EditForm Model="category" OnValidSubmit="UpdateCategory">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <InputText class="form-control" @bind-Value="category.Name" />
+                        <ValidationMessage For="() => category.Name" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <InputTextArea class="form-control" rows="3" @bind-Value="category.Description" />
+                        <ValidationMessage For="() => category.Description" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" disabled="@saving">Update</button>
+                    <a href="categories" class="btn btn-outline-secondary">Cancel</a>
+                </EditForm>
+            }
+        </div>
+    </div>
+</div>
+@code {
+    [Parameter]
+    public int Id { get; set; }
+    private CategoryDto? category;
+    private bool saving;
+    private bool notFound;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var response = await Http.GetAsync($"api/categories/{Id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            notFound = true;
+            return;
+        }
+
+        category = await response.Content.ReadFromJsonAsync<CategoryDto>();
+    }
+
+    private async Task UpdateCategory()
+    {
+        saving = true;
+
+        var response = await Http.PutAsJsonAsync($"api/categories/{Id}", category);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await Auth.Logout();
+            AuthState.NotifyUserLogout();
+            Nav.NavigateTo("/login");
+            return;
+        }
+        
+        if (response.IsSuccessStatusCode)
+        {
+            Toast.ShowSuccess($"'{category!.Name}' updated.");
+            Nav.NavigateTo("/categories");
+        }
+        else
+        {
+            Toast.ShowError("Failed to update category. Please try again.");
+        }
+
+        saving = false;
+    }
+
+}

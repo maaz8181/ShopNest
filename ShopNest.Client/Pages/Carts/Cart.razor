@@ -1,0 +1,200 @@
+@page "/cart"
+@attribute [Authorize]
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject AuthService Auth
+@inject CustomAuthStateProvider AuthState
+@inject NavigationManager Nav
+@inject CartState CartInfo
+@inject IToastService Toast
+@inject SweetAlertService Swal
+
+
+<SectionContent SectionName="page-title">Cart</SectionContent>
+
+<h1 class="page-title h3 mb-4">My Cart</h1>
+
+@if (items is null)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+    </div>
+}
+else if (items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            Your cart is empty.
+            <div class="mt-3"><a href="/" class="btn btn-primary">Continue shopping</a></div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th style="width: 160px;">Quantity</th>
+                        <th>Subtotal</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                    {
+                                        <img src="@("http://localhost:5290" + item.ImageUrl)" alt="@item.ProductName"
+                                             class="rounded border" style="width: 48px; height: 48px; object-fit: cover;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="rounded border bg-light d-flex align-items-center justify-content-center text-muted"
+                                             style="width: 48px; height: 48px;">
+                                            <i class="bi bi-image"></i>
+                                        </div>
+                                    }
+                                    <span class="fw-semibold">@item.ProductName</span>
+                                </div>
+                            </td>
+                            <td>@item.Price.ToString("N2")</td>
+                            <td>
+                                <div class="input-group input-group-sm">
+                                    <button class="btn btn-outline-secondary" disabled="@(item.Quantity <= 1)"
+                                            @onclick="() => ChangeQuantity(item, item.Quantity - 1)">-</button>
+                                    <span class="form-control text-center">@item.Quantity</span>
+                                    <button class="btn btn-outline-secondary" disabled="@(item.Quantity >= item.Stock)"
+                                            @onclick="() => ChangeQuantity(item, item.Quantity + 1)">+</button>
+                                </div>
+                            </td>
+                            <td class="fw-semibold">@((item.Price * item.Quantity).ToString("N2"))</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(item)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <button class="btn btn-outline-secondary" @onclick="Clear">Clear cart</button>
+
+        <div class="text-end">
+            <div class="fs-5 mb-2">Total: <span class="fw-bold text-primary">@Total.ToString("N2")</span></div>
+            <button class="btn btn-primary" disabled>Place order (next step)</button>
+        </div>
+    </div>
+}
+@code {
+    private List<CartItemDto>? items;
+    private decimal Total => items?.Sum(i => i.Price * i.Quantity) ?? 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCart();
+    }
+
+    private async Task LoadCart()
+    {
+        var response = await Http.GetAsync("api/cart");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await Auth.Logout();
+            AuthState.NotifyUserLogout();
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            items = await response.Content.ReadFromJsonAsync<List<CartItemDto>>() ?? new();
+                
+            await CartInfo.Refresh();
+        }
+        else
+        {
+            items = new();
+            Toast.ShowError("Could not load the cart.");
+        }
+    }
+
+    private async Task ChangeQuantity(CartItemDto item, int newQuantity)
+    {
+        // Determine the success message based on whether the quantity is increasing or decreasing
+        var successText = newQuantity > item.Quantity
+         ? $"Added one more '{item.ProductName}'." : $"Removed one '{item.ProductName}'.";
+
+
+        var response = await Http.PutAsJsonAsync($"api/cart/{item.Id}", new CartItemDto
+        {
+            Quantity = newQuantity
+        });
+
+        if (response.IsSuccessStatusCode)
+        {
+            await LoadCart();
+            Toast.ShowSuccess(successText);
+        }
+        else
+        {
+            Toast.ShowError("Could not change the quantity.");
+        }
+    }
+
+    private async Task Remove(CartItemDto item)
+    {
+        var response = await Http.DeleteAsync($"api/cart/{item.Id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            await LoadCart();
+            Toast.ShowSuccess($"'{item.ProductName}' removed.");
+        }
+        else
+        {
+            Toast.ShowError("Could not remove the item.");
+        }
+    }
+
+    private async Task Clear()
+    {
+        var result = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "Clear cart",
+            Text = "All items will be removed from your cart.",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Clear Cart",
+            ConfirmButtonColor = "#dc3545",
+            CancelButtonText = "Keep Items",
+            CancelButtonColor = "#6c757d"
+        });
+
+        if (!result.IsConfirmed)
+            return;
+
+        var response = await Http.DeleteAsync("api/cart");
+
+        if (response.IsSuccessStatusCode)
+        {
+            await LoadCart();
+            Toast.ShowSuccess("Cart cleared.");
+        }
+        else
+        {
+            Toast.ShowError("Could not clear the cart.");
+        }
+    }
+}

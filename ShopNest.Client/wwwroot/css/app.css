@@ -1,0 +1,158 @@
+:root {
+    /* Font */
+    --bs-font-sans-serif: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Fresh Green Theme */
+    --bs-body-bg: #b9bdba;
+    --bs-body-color: #24352c;
+
+    --bs-border-radius: .625rem;
+
+    --bs-primary: #16865b;
+    --bs-primary-rgb: 22, 134, 91;
+
+    --bs-link-color: #16865b;
+    --bs-link-color-rgb: 22, 134, 91;
+
+    --bs-link-hover-color: #106b48;
+    --bs-link-hover-color-rgb: 16, 107, 72;
+}
+
+/* Body */
+body {
+font-family: var(--bs-font-sans-serif);
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+/* Buttons */
+.btn-primary {
+    --bs-btn-bg: #16865b;
+    --bs-btn-border-color: #16865b;
+    --bs-btn-hover-bg: #106b48;
+    --bs-btn-hover-border-color: #106b48;
+    --bs-btn-active-bg: #0c593b;
+    --bs-btn-active-border-color: #0c593b;
+    --bs-btn-disabled-bg: #16865b;
+    --bs-btn-disabled-border-color: #16865b;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #16865b;
+    --bs-btn-border-color: #16865b;
+    --bs-btn-hover-bg: #16865b;
+    --bs-btn-hover-border-color: #16865b;
+    --bs-btn-active-bg: #106b48;
+    --bs-btn-active-border-color: #106b48;
+}
+
+.btn {
+    font-weight: 500;
+}
+
+/* Cards */
+.card {
+    --bs-card-bg: #fff;
+    border: 1px solid #e8efea;
+    box-shadow: 0 1px 3px rgba(36, 53, 44, .08),
+        0 1px 2px rgba(36, 53, 44, .06);
+}
+
+.card-hover {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(22, 134, 91, .12);
+}
+
+/* Forms */
+.form-control:focus,
+.form-select:focus {
+    border-color: #16865b;
+    box-shadow: 0 0 0 .2rem rgba(22, 134, 91, .15);
+}
+
+.form-control,
+.form-select {
+    background-color: #fff;
+}
+
+/* Tables */
+.table> :not(caption)>*>* {
+    padding: .85rem 1rem;
+}
+
+.table thead th {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #64756a;
+    border-bottom-width: 1px;
+}
+
+/* Page title */
+.page-title {
+    font-weight: 700;
+    letter-spacing: -.02em;
+}
+
+/* Primary text and backgrounds */
+.text-primary {
+    color: #16865b !important;
+}
+
+.bg-primary {
+    background-color: #16865b !important;
+}
+
+/* Loading screen */
+.app-loading {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Form validation */
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #26b050;
+}
+
+.invalid {
+    outline: 1px solid #e50000;
+}
+
+.validation-message {
+    color: #e50000;
+    font-size: .875rem;
+}
+
+/* Blazor error bar */
+#blazor-error-ui {
+    background: #fef3c7;
+    color: #1e293b;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, .2);
+    display: none;
+    left: 0;
+    padding: .6rem 1.25rem .7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: .75rem;
+    top: .5rem;
+}
+
+/* keep toasts below the sticky navbar and above everything else */
+.blazored-toast-container {
+    top: 80px !important;
+    z-index: 2000 !important;
+}
